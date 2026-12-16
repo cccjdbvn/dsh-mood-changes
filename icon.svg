@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">
+  <defs>
+    <linearGradient id="mood-grad" x1="0" y1="0" x2="36" y2="36">
+      <stop offset="0%" stop-color="#f472b6"/>
+      <stop offset="100%" stop-color="#a78bfa"/>
+    </linearGradient>
+  </defs>
+  <path d="M18 6c-3 0-6 4-6 8s3 8 6 8 6-4 6-8-3-8-6-8z" fill="url(#mood-grad)"/>
+  <path d="M12 12c-1.5 0-3 2-3 4s1.5 4 3 4 3-2 3-4-1.5-4-3-4z" fill="url(#mood-grad)" opacity="0.3"/>
+  <path d="M24 12c-1.5 0-3 2-3 4s1.5 4 3 4 3-2 3-4-1.5-4-3-4z" fill="url(#mood-grad)" opacity="0.3"/>
+</svg>

@@ -1,0 +1,7 @@
+- insert:
+    - id: dsh-mood-changes
+      name: 'dsh-mood-changes'
+      config:
+        tickIntervalMs: 900000
+        worldDir: ''
+        ownerNames: []
