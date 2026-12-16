@@ -81,7 +81,46 @@ test('apply with memoryRoot only writes memory outputs while mood is inactive', 
   }
 });
 
-test('mood routes are state/log/tick only; settings config APIs are gone', () => {
+test('cleanup is awaitable and flushes pending mood writes when mood is configured', async () => {
+  const worldDir = tempDir('dsh-plugin-cleanup-');
+  mkdirSync(join(worldDir, 'mood'), { recursive: true });
+  writeFileSync(join(worldDir, 'mood', 'state.json'), JSON.stringify({
+    missing: { value: 50, lastHitAt: 0 },
+    boredom: { value: 50, lastAAt: 0 },
+  }), 'utf8');
+  const ctx = makeFakeCtx();
+  const cleanup = plugin.apply(ctx, plugin.Config({ worldDir, ownerNames: ['夏生'] }));
+  try {
+    assert.equal(typeof cleanup, 'function');
+    const started = Date.now();
+    while (
+      !ctx.logs.info.some((line) => line.includes('Initialized with worldDir'))
+      && Date.now() - started < 2000
+    ) {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+    assert.ok(ctx.logs.info.some((line) => line.includes('Initialized with worldDir')));
+    ctx.emit('session/event', { id: 's1' }, {
+      type: 'user/message',
+      data: { message: { content: '在吗', source: { kind: 'user' } } },
+    });
+
+    const pending = cleanup();
+    assert.equal(typeof pending?.then, 'function');
+    await pending;
+    const saved = JSON.parse(readFileSync(join(worldDir, 'mood', 'state.json'), 'utf8'));
+    assert.equal(saved.missing.value, 40);
+    assert.equal(saved.boredom.value, 35);
+    assert.ok(existsSync(join(worldDir, 'room', '情绪日志')));
+  } finally {
+    // 旧实现 cleanup 返回 undefined：留一点时间让未等待的异步写收尾，避免红测试清理撞车。
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    ctx.dispose();
+    removeDir(worldDir);
+  }
+});
+
+test('mood routes are state/log/tick only; settings config APIs are gone', async () => {
   const worldDir = tempDir('dsh-plugin-routes-');
   const routes = [];
   const ctx = makeFakeCtx({
@@ -104,7 +143,7 @@ test('mood routes are state/log/tick only; settings config APIs are gone', () =>
     assert.ok(!paths.includes('/dsh-mood-changes/tuning'));
     assert.ok(!existsSync(new URL('../lib/config-api.js', import.meta.url)));
   } finally {
-    cleanup?.();
+    await cleanup?.();
     ctx.dispose();
     removeDir(worldDir);
   }

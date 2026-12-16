@@ -21,6 +21,15 @@ function makeFixture() {
     JSON.stringify({ score: 90, updated: localDate(), lastAdd: '', fixed: false }, null, 2),
     'utf8',
   );
+  const otherDir = join(root, '关系网', '小陶');
+  mkdirSync(otherDir, { recursive: true });
+  writeFileSync(join(otherDir, '.id'), 'rel-xiaotao\n', 'utf8');
+  writeFileSync(join(otherDir, '小陶.md'), '# 小陶\n\n> 概括：小陶概括\n', 'utf8');
+  writeFileSync(
+    join(otherDir, 'score.json'),
+    JSON.stringify({ score: 60, updated: localDate(), lastAdd: '', fixed: false }, null, 2),
+    'utf8',
+  );
   writeFileSync(join(wiki, '边界.md'), '# 边界\n\n边界正文\n', 'utf8');
   return {
     tmp,
@@ -79,6 +88,12 @@ test('read/edit/write results bump memory and immediately rewrite top and summar
   assert.equal(JSON.parse(readFileSync(join(f.subjectDir, 'score.json'), 'utf8')).score, 100);
   assert.match(readFileSync(join(f.root, '霸榜.md'), 'utf8'), /关系网\/主人 · 100/);
   assert.match(readFileSync(join(f.root, '摘要.md'), 'utf8'), /\*\*主人\*\* · 100/);
+
+  const otherPage = join(f.root, '关系网', '小陶', '小陶.md');
+  ctx.emit('tools/result', { name: 'write', arguments: { path: otherPage } });
+  assert.equal(JSON.parse(readFileSync(join(f.root, '关系网', '小陶', 'score.json'), 'utf8')).score, 70);
+  assert.match(readFileSync(join(f.root, '霸榜.md'), 'utf8'), /关系网\/小陶 · 70/);
+  assert.match(readFileSync(join(f.root, '摘要.md'), 'utf8'), /\*\*小陶\*\* · 70/);
 });
 
 test('same-day repeated result does not add twice', (t) => {

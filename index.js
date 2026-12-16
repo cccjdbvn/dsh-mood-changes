@@ -65,7 +65,16 @@ export function apply(ctx, config = {}) {
   }
 
   return () => {
-    try { mood?.dispose?.(); } catch { /* ignore */ }
-    try { memory?.dispose?.(); } catch { /* ignore */ }
+    // 各 feature 的 dispose 可能同步返回，也可能返回等待挂起落盘的 Promise；
+    // 都调用一次，有 Promise 时等它们收尾；全是同步时仍返回 undefined。
+    const pending = [];
+    for (const feature of [mood, memory]) {
+      try {
+        const result = feature?.dispose?.();
+        if (result && typeof result.then === 'function') pending.push(result);
+      } catch { /* ignore */ }
+    }
+    if (pending.length === 0) return undefined;
+    return Promise.allSettled(pending).then(() => undefined);
   };
 }

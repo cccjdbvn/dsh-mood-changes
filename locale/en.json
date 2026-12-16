@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "Mood engine",
-    "description": "Two time-driven lines, missing and boredom: they grow over time and drop when someone talks or works, shown as a composer pill.",
+    "title": "Mood engine + memory score",
+    "description": "Two time-driven mood lines (missing and boredom) that drop when someone talks or works, plus a memory-score ledger: reads add points, days subtract, and top-list/summary files are generated.",
     "detail": "docs/DETAIL.md"
   }
 }

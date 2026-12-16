@@ -14,6 +14,7 @@ import {
   createMemoryStore,
   localDate,
   daysBetween,
+  pickTitle,
 } from '../lib/memory-store.js';
 import { tempDir, removeDir } from './helpers.mjs';
 
@@ -135,6 +136,15 @@ test('bumpPath creates a missing score and only adds once per day', () => {
     const r2 = f.store.bumpPath(join(dir, '新想法.md'));
     assert.equal(r2.changed, false);
     assert.equal(JSON.parse(readFileSync(join(dir, 'score.json'), 'utf8')).score, 60);
+    // cap: 95 + step(10) stops at 100
+    writeFileSync(
+      join(dir, 'score.json'),
+      JSON.stringify({ score: 95, updated: f.today, lastAdd: '', fixed: false }, null, 2),
+      'utf8',
+    );
+    const r3 = f.store.bumpPath(join(dir, '新想法.md'));
+    assert.equal(r3.changed, true);
+    assert.equal(r3.score, 100);
   } finally {
     removeDir(f.tmp);
   }
@@ -173,6 +183,45 @@ test('bumpWiki strips brackets and extension and bumps the wiki score', () => {
   }
 });
 
+test('bumpWiki rejects titles that would escape wikiRoot/_score', () => {
+  const f = fixture();
+  try {
+    const badTitles = [
+      '..\\..\\escape-wiki',
+      '../../escape-wiki',
+      '..\\..\\escape-wiki.md',
+      '[[..\\..\\escape-wiki]]',
+      '../escape-wiki',
+      'sub/page',
+      'C:\\temp\\escape-wiki',
+      'C:escape-wiki',
+      '/etc/escape-wiki',
+      '\\\\server\\share\\escape',
+      'bad\u0000name',
+      '.',
+      '..',
+      '.. ',
+    ];
+    for (const title of badTitles) {
+      assert.equal(f.store.bumpWiki(title), null, `bumpWiki must reject ${JSON.stringify(title)}`);
+      assert.equal(pickTitle({ title }), '', `pickTitle must reject ${JSON.stringify(title)}`);
+    }
+    assert.deepEqual(readdirSync(f.tmp).sort(), ['认识', '记忆']);
+    assert.ok(!existsSync(join(f.tmp, 'escape-wiki.json')));
+    assert.ok(!existsSync(join(f.wiki, '..', 'escape-wiki.json')));
+
+    // Normal names ([[ ]], .md, Chinese, dots inside the name) keep working.
+    const ok = f.store.bumpWiki('版本1.2');
+    assert.equal(ok.changed, true);
+    assert.equal(ok.score, 60);
+    assert.ok(existsSync(join(f.wiki, '_score', '版本1.2.json')));
+    assert.equal(pickTitle({ title: '[[版本1.2]]' }), '版本1.2');
+    assert.equal(pickTitle({ page: '版本1.2.md' }), '版本1.2');
+  } finally {
+    removeDir(f.tmp);
+  }
+});
+
 test('paths outside the memory root, lookalike siblings and .. are rejected', () => {
   const f = fixture();
   try {
@@ -183,6 +232,41 @@ test('paths outside the memory root, lookalike siblings and .. are rejected', ()
     assert.equal(f.store.bumpPath(join(f.root, '..', '关系网', '主人', '主人.md')), null);
     assert.equal(f.store.bumpPath(`${f.root}\\..\\关系网\\主人\\主人.md`), null);
     assert.equal(f.store.bumpPath(join(f.tmp, '别处', '关系网', '主人', '主人.md')), null);
+  } finally {
+    removeDir(f.tmp);
+  }
+});
+
+test('paths with .. or . in later segments are rejected and do not score another subject', () => {
+  const f = fixture();
+  try {
+    // Real subject behind 主人 so a re-attributed path would have somewhere to land.
+    const other = join(f.root, '关系网', '汐涟');
+    mkdirSync(other, { recursive: true });
+    writeFileSync(join(other, '.id'), 'rel-xilian\n', 'utf8');
+    writeFileSync(join(other, '汐涟.md'), '# 汐涟\n', 'utf8');
+    writeFileSync(
+      join(other, 'score.json'),
+      JSON.stringify({ score: 50, updated: f.today, lastAdd: '', fixed: false }, null, 2),
+      'utf8',
+    );
+    const ownerScoreFile = join(f.root, '关系网', '主人', 'score.json');
+    const otherScoreFile = join(other, 'score.json');
+    const ownerBefore = readFileSync(ownerScoreFile, 'utf8');
+    const otherBefore = readFileSync(otherScoreFile, 'utf8');
+
+    assert.equal(f.store.bumpPath(`${f.root}\\关系网\\主人\\..\\汐涟\\x.md`), null);
+    assert.equal(f.store.bumpPath(`${f.root}\\关系网\\主人\\..\\..\\关系网\\小陶\\小陶.md`), null);
+    assert.equal(f.store.bumpPath(`${f.root}\\关系网\\汐涟\\..\\主人\\主人.md`), null);
+    assert.equal(f.store.bumpPath(`${f.root}\\关系网\\主人\\.\\主人.md`), null);
+
+    assert.equal(readFileSync(ownerScoreFile, 'utf8'), ownerBefore);
+    assert.equal(readFileSync(otherScoreFile, 'utf8'), otherBefore);
+
+    // A normal nested path still scores its own subject.
+    const r = f.store.bumpPath(join(other, '汐涟.md'));
+    assert.equal(r.changed, true);
+    assert.equal(r.score, 60);
   } finally {
     removeDir(f.tmp);
   }
@@ -207,9 +291,45 @@ test('tick catches up missed days, skips fixed, and does not repeat on the same 
     assert.ok(existsSync(join(f.root, '该变薄了.md')));
     assert.ok(existsSync(join(f.root, '霸榜.md')));
     assert.ok(existsSync(join(f.root, '摘要.md')));
+    // tick rewrites 霸榜/摘要 with the decremented score, not the pre-tick one
+    assert.match(readFileSync(join(f.root, '霸榜.md'), 'utf8'), /做事的手艺\/工具 · 65/);
+    assert.ok(readFileSync(join(f.root, '摘要.md'), 'utf8').includes('**工具** · 65 —— 位置-工具'));
 
     f.store.tick();
     assert.equal(JSON.parse(readFileSync(tool, 'utf8')).score, 65);
+  } finally {
+    removeDir(f.tmp);
+  }
+});
+
+test('a second tick on the same day keeps generated files untouched (same-day short-circuit)', () => {
+  const f = fixture();
+  try {
+    const d = new Date();
+    d.setDate(d.getDate() - 2);
+    const tool = join(f.root, '做事的手艺', '工具', 'score.json');
+    const s = JSON.parse(readFileSync(tool, 'utf8'));
+    s.updated = ymd(d);
+    s.score = 70;
+    writeFileSync(tool, JSON.stringify(s, null, 2), 'utf8');
+
+    f.store.tick();
+    assert.equal(JSON.parse(readFileSync(tool, 'utf8')).score, 68);
+    assert.equal(JSON.parse(readFileSync(join(f.root, '_tick.json'), 'utf8')).date, f.today);
+
+    const sentinel = 'SENTINEL-keep-me';
+    const files = ['霸榜.md', '该变薄了.md', '摘要.md'];
+    for (const name of files) writeFileSync(join(f.root, name), `${sentinel}\n`, 'utf8');
+
+    f.store.tick();
+    for (const name of files) {
+      assert.equal(
+        readFileSync(join(f.root, name), 'utf8'),
+        `${sentinel}\n`,
+        `${name} was rewritten by a same-day tick`,
+      );
+    }
+    assert.equal(JSON.parse(readFileSync(tool, 'utf8')).score, 68);
   } finally {
     removeDir(f.tmp);
   }
@@ -276,6 +396,33 @@ test('writeSummary orders blocks, uses gist priority, and excludes 认识 pages'
     const positions = order.map((b) => summary.indexOf(`## ${b}`));
     assert.ok(positions.every((p) => p >= 0));
     assert.deepEqual([...positions].sort((a, b) => a - b), positions);
+  } finally {
+    removeDir(f.tmp);
+  }
+});
+
+test('writeSummary breaks equal scores by subOrder and falls back to descOf for the gist', () => {
+  const f = fixture();
+  try {
+    const setScore = (block, sub, score) => {
+      const file = join(f.root, block, sub, 'score.json');
+      const s = JSON.parse(readFileSync(file, 'utf8'));
+      s.score = score;
+      writeFileSync(file, JSON.stringify(s, null, 2), 'utf8');
+    };
+    // 很想做 and 想做 are both 60; subOrder must put 很想做 first.
+    setScore('想做的事', '想做', 60);
+    // 小陶 loses its 概括 line, so the gist falls back to the first > line.
+    writeFileSync(join(f.root, '关系网', '小陶', '小陶.md'), '# 小陶\n\n> 小陶的一句话说明\n', 'utf8');
+    f.store.writeSummary();
+    const summary = readFileSync(join(f.root, '摘要.md'), 'utf8');
+    const block = summary.slice(summary.indexOf('## 想做的事'), summary.indexOf('## 做事的手艺'));
+    const lines = block.split('\n');
+    const first = lines.findIndex((line) => line.startsWith('- **很想做**'));
+    const second = lines.findIndex((line) => line.startsWith('- **想做**'));
+    assert.ok(first >= 0 && second > first, `same-score order wrong:\n${block}`);
+    assert.ok(summary.includes('- **小陶** · 60 —— 小陶的一句话说明'));
+    assert.ok(!summary.includes('边界'));
   } finally {
     removeDir(f.tmp);
   }

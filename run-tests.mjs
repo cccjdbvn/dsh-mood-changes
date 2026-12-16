@@ -13,10 +13,10 @@ const SUITES = [
   { file: 'test/missing.test.mjs', tests: 6 },
   { file: 'test/boredom.test.mjs', tests: 6 },
   { file: 'test/mood-store-log.test.mjs', tests: 6 },
-  { file: 'test/memory-store.test.mjs', tests: 12 },
+  { file: 'test/memory-store.test.mjs', tests: 16 },
   { file: 'test/memory-feature.test.mjs', tests: 6 },
-  { file: 'test/mood-feature.test.mjs', tests: 8 },
-  { file: 'test/plugin-integration.test.mjs', tests: 7 },
+  { file: 'test/mood-feature.test.mjs', tests: 10 },
+  { file: 'test/plugin-integration.test.mjs', tests: 8 },
   { file: 'test/client-ui.test.mjs', tests: 2 },
 ];
 
