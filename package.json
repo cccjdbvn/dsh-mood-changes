@@ -1,7 +1,7 @@
 {
   "name": "dsh-mood-changes",
-  "version": "0.2.2",
-  "description": "情绪引擎（精简版）：思念与无聊两条时间线随时间走、被交互动降，输入框下一枚药丸写着她的状态",
+  "version": "0.3.0",
+  "description": "情绪引擎 + 记忆库分值账本：思念/无聊两条时间线，合并记忆评分、霸榜整页原文与摘要",
   "license": "MIT",
   "type": "module",
   "exports": {
@@ -17,12 +17,15 @@
     "index.js",
     "client.js",
     "cordis.patch.yml",
-    "lib/*.js",
+    "lib/**/*.js",
     "data/*",
     "locale/*.json",
     "docs",
     "icon.svg"
   ],
+  "scripts": {
+    "test": "node run-tests.mjs"
+  },
   "dsh": {
     "bundle": { "patch": "./cordis.patch.yml" },
     "client": {
