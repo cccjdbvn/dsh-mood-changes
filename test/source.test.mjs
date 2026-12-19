@@ -31,7 +31,7 @@ test('QQ private message from a configured owner counts as qq', () => {
 });
 
 test('QQ group messages and non-owner private messages never count as owner', () => {
-  assert.equal(ownerChannel('plugin:bridge-to-world', '[QQ · 群聊 369050673] 夏生：群里', ['夏生']), null);
+  assert.equal(ownerChannel('plugin:bridge-to-world', '[QQ · 群聊 12345678] 夏生：群里', ['夏生']), null);
   assert.equal(ownerChannel('plugin:bridge-to-world', '[QQ · 私聊] 别人：私聊', ['夏生']), null);
   assert.equal(ownerChannel('plugin:bridge-to-world', '没有 QQ 消息头', ['夏生']), null);
 });

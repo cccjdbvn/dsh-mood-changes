@@ -1,1 +1,4 @@
 node_modules/
+KNOWN-ISSUES.md
+*.bak-*
+_tmp/

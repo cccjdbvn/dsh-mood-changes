@@ -3,6 +3,14 @@
   "version": "0.3.0",
   "description": "情绪引擎 + 记忆库分值账本：思念/无聊两条时间线，合并记忆评分、霸榜整页原文与摘要",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cccjdbvn/dsh-mood-changes.git"
+  },
+  "homepage": "https://github.com/cccjdbvn/dsh-mood-changes#readme",
+  "bugs": {
+    "url": "https://github.com/cccjdbvn/dsh-mood-changes/issues"
+  },
   "type": "module",
   "exports": {
     ".": "./index.js",

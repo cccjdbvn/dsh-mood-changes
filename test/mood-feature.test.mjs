@@ -86,7 +86,7 @@ test('QQ private owner message drops missing; group and non-owner do not', async
 
   state.missing.value = 50;
   state.missing.lastHitAt = 0;
-  message(ctx, '[QQ · 群聊 369050673] 夏生：群里', 'plugin:bridge-to-world');
+  message(ctx, '[QQ · 群聊 12345678] 夏生：群里', 'plugin:bridge-to-world');
   assert.equal(state.missing.value, 50);
 
   state.missing.value = 50;

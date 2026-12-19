@@ -54,7 +54,7 @@
 
 ## 注意
 
-- 不判情绪、不调模型；六情 + 判官的完整版备份在 `F:\DSH\plugins-backups\dsh-mood-changes-v2`。
+- 不判情绪、不调模型；六情 + 判官的完整版备份在本地 `plugins-backups/dsh-mood-changes-v2`。
 - 思念只认两处：桌面端对话框输入（`source.kind = 'user'`），或 QQ 私聊里 `ownerNames` 的昵称；`runtime-context` / `time-context` 等脚手架、定时任务（`schedule`）、其它非输入框来源都不算。
 - 思念的减值会写进日志（原因「桌面输入 ×0.8」/「QQ 主人说话 ×0.8」）；QQ 侧按昵称认人，桥的消息里没有发信人 QQ 号。
 - 夜里 23–07：不掷骰、不涨无聊、思念减速。

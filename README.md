@@ -115,4 +115,4 @@ node run-tests.mjs
 - 夜里 23–07：不掷骰、不涨无聊、思念减速。
 - 手改 `state.json` 后需重启 DSH 才可靠。
 - `memoryRoot` 为空时记忆评分模块不启动；`tickPath` 为空且 `memoryRoot` 也为空时不会把文件写进进程当前目录。
-- 六情 + 判官的完整版备份在 `F:\DSH\plugins-backups\dsh-mood-changes-v2`。
+- 六情 + 判官的完整版备份在本地 `plugins-backups/dsh-mood-changes-v2`。
